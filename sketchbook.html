@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sketchbook — Darshika Singh</title>
+<link rel="stylesheet" href="styles.css">
+<script src="common.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+</head>
+<body class="sketchbook-page">
+<div class="page-shell">
+<header class="site-header">
+  <nav class="menu-line" data-site-nav></nav>
+</header>
+
+<main class="sketchbook-stage" id="sketchbookStage">
+  <canvas class="sketchbook-canvas" id="sketchCanvas"></canvas>
+  <button class="sketch-toggle" id="sketchToggle" type="button" aria-label="Open work in progress"></button>
+  <img class="sketch-wip" id="sketchWip" alt="Work in progress" hidden>
+</main>
+
+
+<script>
+(() => {
+  const stage = document.getElementById('sketchbookStage');
+  const canvas = document.getElementById('sketchCanvas');
+  const ctx = canvas.getContext('2d');
+  const toggle = document.getElementById('sketchToggle');
+  const wip = document.getElementById('sketchWip');
+
+  // Extensions to try for each WIP image number. Add a file as
+  // images/sketchbook/4.jpg (or 5, 6, ...) and it will be picked up
+  // automatically in numeric order.
+  const exts = ['jpg', 'JPG', 'jpeg', 'png'];
+
+  let drawing = false;
+  let last = null;
+  let wipIndex = -1;
+  let wipList = [];
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  async function discoverWipImages() {
+    const found = [];
+    for (let i = 1; i < 100; i++) {
+      let matched = null;
+      for (const ext of exts) {
+        const src = `images/sketchbook/${i}.${ext}`;
+        try {
+          await loadImage(src);
+          matched = src;
+          break;
+        } catch (_) {}
+      }
+      if (!matched) break;
+      found.push(matched);
+    }
+    wipList = found;
+  }
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.round(rect.width * dpr));
+    canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 2;
+  }
+
+  function pt(e) {
+    const r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function clearSketch() {
+    const r = stage.getBoundingClientRect();
+    ctx.clearRect(0, 0, r.width, r.height);
+  }
+
+  function showToggle() {
+    wip.removeAttribute('src');
+    wip.hidden = true;
+    toggle.hidden = false;
+    wipIndex = -1;
+  }
+
+  function showWipAt(index) {
+    if (!wipList.length) {
+      showToggle();
+      return;
+    }
+    if (index < 0 || index >= wipList.length) {
+      showToggle();
+      return;
+    }
+    wipIndex = index;
+    wip.src = wipList[index];
+    wip.hidden = false;
+    toggle.hidden = true;
+  }
+
+  function nextWip() {
+    if (!wipList.length) return;
+    const next = wipIndex + 1;
+    if (next >= wipList.length) {
+      showToggle();
+      return;
+    }
+    showWipAt(next);
+  }
+
+  function isCycleTarget(target) {
+    return Boolean(target.closest('#sketchToggle, #sketchWip'));
+  }
+
+  stage.addEventListener('pointerdown', e => {
+    if (isCycleTarget(e.target)) return;
+    drawing = true;
+    stage.setPointerCapture(e.pointerId);
+    last = pt(e);
+  });
+
+  stage.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const p = pt(e);
+    if (last) {
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    last = p;
+  });
+
+  function stop(e) {
+    drawing = false;
+    last = null;
+    try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+
+  stage.addEventListener('pointerup', stop);
+  stage.addEventListener('pointercancel', stop);
+  stage.addEventListener('pointerleave', () => {
+    drawing = false;
+    last = null;
+  });
+
+  stage.addEventListener('dblclick', e => {
+    e.preventDefault();
+    clearSketch();
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      clearSketch();
+    }
+  });
+
+  toggle.addEventListener('click', e => {
+    e.preventDefault();
+    nextWip();
+  });
+
+  wip.addEventListener('click', e => {
+    e.preventDefault();
+    nextWip();
+  });
+
+  discoverWipImages().then(() => {
+    showToggle();
+    resize();
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+</div>
+</body>
+</html>

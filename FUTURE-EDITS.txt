@@ -1,0 +1,28 @@
+Darshika portfolio housekeeping notes
+
+1) Add more photos to 2026
+- Open index.html
+- Add more <figure> blocks inside <section id="y2026">.
+- Reuse the existing gallery-row / frame / figcaption pattern.
+- For matching spacing, use the same size classes already in styles.css.
+
+2) Add a new year, such as 2027
+- Copy one whole <section class="year-section" id="y2026"> block in index.html.
+- Change the id to y2027 and the heading text to 2027.
+- Add the new year to the PAINTINGS submenu in common.js.
+- If needed, give the new row a custom class and tune it in styles.css.
+
+3) Add a new tab, such as VIDEOS or TEXT
+- Edit NAV_CENTER in common.js.
+- Add a new item or dropdown entry there.
+- If it needs a submenu, follow the existing EXHIBITS / PAINTINGS pattern.
+- Keep the center group balanced so PAINTINGS stays centered.
+
+4) Mobile dropdowns
+- Touch devices use tap-to-open for dropdown menus.
+- The first tap opens the submenu.
+- A second tap on the same tab follows the link.
+
+5) Sketchbook background
+- Replace images/sketchbook/background.png only.
+- Keep the filename the same if you want the page to keep working without code changes.
